@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>有限空间安全检查工具箱（手机版）</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --primary: #1565C0;
+  --primary-light: #1E88E5;
+  --primary-bg: #E3F2FD;
+  --success: #2E7D32;
+  --success-bg: #E8F5E9;
+  --warning: #E65100;
+  --warning-bg: #FFF3E0;
+  --danger: #C62828;
+  --danger-bg: #FFEBEE;
+  --info: #00695C;
+  --info-bg: #E0F2F1;
+  --bg: #F5F5F5;
+  --card: #FFFFFF;
+  --border: #E0E0E0;
+  --text: #212121;
+  --text2: #616161;
+  --text3: #9E9E9E;
+  --r: 12px;
+  --rs: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding-bottom:72px;overflow-x:hidden}
+::selection{background:var(--primary-bg);color:var(--primary)}
+
+/* Header */
+.hdr{background:linear-gradient(135deg,#1565C0,#1E88E5);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.hdr-top{display:flex;align-items:center;justify-content:space-between}
+.hdr-t{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.hdr-t i{font-size:18px}
+.hdr-badge{background:rgba(255,255,255,.2);padding:2px 10px;border-radius:16px;font-size:11px;font-weight:600}
+.hdr-sub{font-size:11px;opacity:.85;margin-top:2px}
+
+/* Progress */
+.prog{background:var(--card);margin:10px 12px;border-radius:var(--r);padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.prog-lbl{font-size:12px;color:var(--text2);display:flex;justify-content:space-between;margin-bottom:6px}
+.prog-bar{height:6px;background:#E0E0E0;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--success));border-radius:3px;transition:width .5s;width:0%}
+.prog-stats{display:flex;justify-content:space-around;margin-top:10px;font-size:11px}
+.prog-s{text-align:center}
+.prog-s .n{font-size:18px;font-weight:700;display:block}
+.prog-s .l{color:var(--text3)}
+
+/* Nav */
+.nav{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:56px;z-index:90}
+.nav::-webkit-scrollbar{display:none}
+.nav-t{flex-shrink:0;padding:7px 12px;font-size:12px;font-weight:500;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:20px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.nav-t:active{transform:scale(.96)}
+.nav-t.on{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+
+/* Panel */
+.pnl{display:none;padding:12px;animation:fi .3s ease}
+.pnl.on{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* Section Title */
+.st{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.st .iw{width:30px;height:30px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex-shrink:0}
+.sd{color:var(--text2);font-size:12px;margin-bottom:14px;line-height:1.5}
+
+/* Card */
+.cd{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.cd-h{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;gap:8px;min-height:44px}
+.cd-h:active{background:#FAFAFA}
+.cd-t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;flex:1}
+.cd-n{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.cd-b{font-size:10px;font-weight:600;padding:2px 7px;border-radius:16px;flex-shrink:0}
+.cd-ch{color:var(--text3);transition:transform .3s;font-size:11px}
+.cd.op .cd-ch{transform:rotate(180deg)}
+.cd-bd{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1)}
+.cd.op .cd-bd{max-height:8000px}
+.cd-ct{padding:0 14px 14px;border-top:1px solid var(--border)}
+
+/* Check Item */
+.ci{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #F5F5F5;min-height:44px}
+.ci:last-child{border-bottom:none}
+.ci-c{width:22px;height:22px;min-width:22px;border:2px solid #BDBDBD;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .2s;margin-top:1px}
+.ci-c:active{transform:scale(.9)}
+.ci-c.ck{background:var(--success);border-color:var(--success);color:#fff}
+.ci-x{flex:1}
+.ci-x .ti{font-weight:500;font-size:13px;line-height:1.4}
+.ci-x .dt{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.5}
+.ci-x .rf{display:inline-block;font-size:10px;color:var(--info);background:var(--info-bg);padding:1px 7px;border-radius:4px;margin-top:5px;font-weight:500}
+
+/* Tip */
+.tip{border-left:3px solid var(--info);border-radius:0 var(--rs) var(--rs) 0;padding:8px 10px;margin:6px 0;font-size:11px;color:var(--text2);line-height:1.5}
+.tip strong{color:var(--info)}
+.tip-d{border-left-color:var(--danger);background:var(--danger-bg)}
+.tip-s{border-left-color:var(--success);background:var(--success-bg)}
+.tip-w{border-left-color:var(--warning);background:var(--warning-bg)}
+
+/* Quick Nav */
+.qn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.qn-c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer;text-decoration:none;color:var(--text);display:block}
+.qn-c:active{transform:scale(.97);background:#FAFAFA}
+.qn-i{width:32px;height:32px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;margin-bottom:6px}
+.qn-t{font-weight:700;font-size:12px;margin-bottom:1px}
+.qn-d{font-size:10px;color:var(--text2);line-height:1.3}
+
+/* Table */
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border);margin:10px 0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tb{width:100%;border-collapse:collapse;font-size:11px;min-width:460px}
+.tb th{background:#F5F5F5;color:var(--text2);font-weight:600;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+.tb td{padding:8px 10px;border-bottom:1px solid #F5F5F5;vertical-align:top}
+.tb tr:last-child td{border-bottom:none}
+
+/* Gas Cards */
+.gg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.gc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.gc .gi{width:36px;height:36px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.gc .gn{font-weight:700;font-size:12px;margin-bottom:2px}
+.gc .gv{font-size:20px;font-weight:900;margin:4px 0}
+.gc .gu{font-size:10px;color:var(--text2)}
+.gc .gr{font-size:9px;padding:2px 6px;border-radius:16px;display:inline-block;font-weight:600}
+
+/* Form */
+.fg{margin-bottom:12px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.fi,.fs,.ft{width:100%;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-size:13px;font-family:inherit;transition:border .2s;-webkit-appearance:none}
+.fi:focus,.fs:focus,.ft:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+.ft{resize:vertical;min-height:70px}
+.fr{display:grid;grid-template-columns:1fr;gap:10px}
+
+/* Button */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:none;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;width:100%;transition:all .2s}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--primary);color:#fff}
+.btn-s{background:var(--success);color:#fff}
+.btn-o{background:transparent;color:var(--primary);border:1px solid var(--primary)}
+
+/* Sub tabs */
+.stb{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.stb-t{padding:5px 10px;font-size:11px;font-weight:500;color:var(--text2);border-radius:16px;border:1px solid var(--border);cursor:pointer;background:transparent}
+.stb-t.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* Emergency */
+.eg{display:grid;grid-template-columns:1fr;gap:8px}
+.ec{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.ec .et{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:6px;color:var(--danger)}
+.ec .et i{font-size:14px}
+.ec p{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* Personnel */
+.pg{display:grid;grid-template-columns:1fr;gap:6px;margin-top:14px}
+.pc{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.pc .pt{font-weight:700;font-size:12px;margin-bottom:1px}
+.pc .pd{font-size:10px;color:var(--text2)}
+
+/* PPE */
+.pg2{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}
+.pi{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5;min-height:44px}
+.pi i{color:var(--primary);margin-top:3px;min-width:16px}
+
+/* Voltage cards */
+.vc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
+.vc-i{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:12px 8px;text-align:center}
+.vc-v{font-size:24px;font-weight:900;margin-bottom:4px}
+.vc-l{font-size:10px;color:var(--text2);line-height:1.3}
+
+/* Sig */
+.sr{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.sb{flex:1;min-width:160px;background:#FAFAFA;border:1px dashed var(--border);border-radius:var(--rs);padding:12px}
+.sb .sl{font-size:11px;color:var(--text2);margin-bottom:6px}
+.sb .sll{border-bottom:1px solid var(--border);height:28px}
+.sb .ss{font-size:10px;color:var(--text3);margin-top:3px}
+
+/* Toast */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);padding:10px 20px;border-radius:var(--rs);font-size:13px;font-weight:600;z-index:200;transition:transform .4s;box-shadow:0 4px 12px rgba(0,0,0,.15);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--success);color:#fff}
+.toast.err{background:var(--danger);color:#fff}
+
+/* Scroll top btn */
+.stb2{position:fixed;bottom:80px;right:16px;width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:90;opacity:0;transition:opacity .3s;pointer-events:none}
+.stb2.vis{opacity:1;pointer-events:auto}
+
+/* Print */
+@media print{
+  body{background:#fff;padding:0}
+  .hdr,.nav,.prog,.btn,.qn,.stb2,.toast{display:none!important}
+  .pnl{display:block!important;padding:0}
+  .cd{break-inside:avoid;box-shadow:none}
+  .cd-bd{max-height:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- Header -->
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="hdr-t"><i class="fas fa-shield-halved"></i>有限空间安全检查</div>
+    <span class="hdr-badge">GB 46768-2025</span>
+  </div>
+  <div class="hdr-sub">2026-05-01 实施 · 安全检查工具箱</div>
+</header>
+
+<!-- Progress -->
+<div class="prog">
+  <div class="prog-lbl"><span>总体检查进度</span><span id="pPct">0%</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="pFill"></div></div>
+  <div class="prog-stats">
+    <div class="prog-s"><span class="n" style="color:var(--success)" id="sD">0</span><span class="l">已完成</span></div>
+    <div class="prog-s"><span class="n" style="color:var(--warning)" id="sP">0</span><span class="l">待检查</span></div>
+    <div class="prog-s"><span class="n" style="color:var(--text3)" id="sT">0</span><span class="l">总计</span></div>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav class="nav" id="nav">
+  <div class="nav-t on" onclick="sw('ov')"><i class="fas fa-house"></i>总览</div>
+  <div class="nav-t" onclick="sw('pre')"><i class="fas fa-clipboard-check"></i>作业前</div>
+  <div class="nav-t" onclick="sw('dur')"><i class="fas fa-hard-hat"></i>作业中</div>
+  <div class="nav-t" onclick="sw('post')"><i class="fas fa-check-double"></i>作业后</div>
+  <div class="nav-t" onclick="sw('mgt')"><i class="fas fa-folder-open"></i>台账</div>
+  <div class="nav-t" onclick="sw('frm')"><i class="fas fa-file-lines"></i>审批</div>
+  <div class="nav-t" onclick="sw('gas')"><i class="fas fa-wind"></i>气体</div>
+  <div class="nav-t" onclick="sw('ppe')"><i class="fas fa-vest"></i>防护</div>
+  <div class="nav-t" onclick="sw('emg')"><i class="fas fa-truck-medical"></i>应急</div>
+</nav>
+
+<!-- ===== PANEL: OVERVIEW ===== -->
+<div class="pnl on" id="p-ov">
+  <div class="st"><div class="iw" style="background:var(--primary)"><i class="fas fa-shield-halved"></i></div>标准总览</div>
+  <p class="sd">GB 46768-2025 规定了有限空间作业安全管理要求，以及作业前、作业中和作业后的安全技术要求。</p>
+  <div class="qn">
+    <div class="qn-c" onclick="sw('pre')"><div class="qn-i" style="background:var(--info)"><i class="fas fa-clipboard-check"></i></div><div class="qn-t">作业前检查</div><div class="qn-d">风险评估/审批/隔离/检测</div></div>
+    <div class="qn-c" onclick="sw('dur')"><div class="qn-i" style="background:var(--warning)"><i class="fas fa-hard-hat"></i></div><div class="qn-t">作业中检查</div><div class="qn-d">进入确认/监测/监护</div></div>
+    <div class="qn-c" onclick="sw('post')"><div class="qn-i" style="background:var(--success)"><i class="fas fa-check-double"></i></div><div class="qn-t">作业后检查</div><div class="qn-d">人员清点/设备回收</div></div>
+    <div class="qn-c" onclick="sw('emg')"><div class="qn-i" style="background:var(--danger)"><i class="fas fa-truck-medical"></i></div><div class="qn-t">应急处置</div><div class="qn-d">紧急撤离/救援程序</div></div>
+  </div>
+  <div style="margin-top:20px">
+    <div class="st" style="font-size:14px;margin-bottom:10px"><div class="iw" style="background:var(--info)"><i class="fas fa-users"></i></div>关键岗位人员</div>
+    <div class="pg">
+      <div class="pc"><div class="pt" style="color:var(--primary)"><i class="fas fa-user-tie"></i> 作业审批人</div><div class="pd">负责有限空间作业审批，确认安全条件</div></div>
+      <div class="pc"><div class="pt" style="color:var(--warning)"><i class="fas fa-user-gear"></i> 作业负责人</div><div class="pd">现场组织实施，确认进入条件</div></div>
+      <div class="pc"><div class="pt" style="color:var(--success)"><i class="fas fa-eye"></i> 监护人</div><div class="pd">有限空间外全程持续监护，禁止离开</div></div>
+      <div class="pc"><div class="pt" style="color:var(--info)"><i class="fas fa-helmet-safety"></i> 作业人</div><div class="pd">进入有限空间实施作业的操作人员</div></div>
+    </div>
+  </div>
+  <div style="margin-top:20px">
+    <div class="st" style="font-size:14px;margin-bottom:10px"><div class="iw" style="background:var(--danger)"><i class="fas fa-triangle-exclamation"></i></div>核心安全原则</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+      <div style="font-size:12px;line-height:2.2">
+        <div style="color:var(--danger);font-weight:700">&#10005; 严禁盲目施救</div>
+        <div style="color:var(--danger);font-weight:700">&#10005; 严禁在未检测情况下作业</div>
+        <div style="color:var(--warning);font-weight:700">&#9888; 必须执行"先通风、再检测、后作业"</div>
+        <div style="color:var(--warning);font-weight:700">&#9888; 必须佩戴合格个体防护装备</div>
+        <div style="color:var(--success);font-weight:700">&#10003; 监护人必须在场监护</div>
+        <div style="color:var(--success);font-weight:700">&#10003; 应急装备必须配备到位</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: PRE-CHECK ===== -->
+<div class="pnl" id="p-pre">
+  <div class="st"><div class="iw" style="background:var(--info)"><i class="fas fa-clipboard-check"></i></div>作业前安全检查</div>
+  <p class="sd">依据标准第5章，对作业前各项安全技术要求逐一检查确认。</p>
+  <div class="prog" style="margin:0 0 12px 0">
+    <div class="prog-lbl"><span>作业前进度</span><span id="prePct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="preBar"></div></div>
+  </div>
+
+  <!-- 5.1 风险评估 -->
+  <div class="cd op" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.1</div>风险评估<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">对有限空间作业环境及作业过程进行风险评估</div><div class="dt">分析可能存在的危险因素（有毒有害气体、缺氧、易燃易爆、机械伤害等），提出消除、控制危险的措施。</div><span class="rf">第5.1.1条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">涉及发包作业的，发包单位参与风险评估</div><div class="dt">发包单位应参与风险评估或提供必要的有限空间信息。</div><span class="rf">第5.1.2条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.2 作业审批 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.2</div>作业审批<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">填写有限空间作业审批表并进行审批</div><div class="dt">审批表应包括：有限空间名称、作业单位、作业内容、作业时间、作业相关人员、危险因素、安全防护措施、负责人及审批人签字等。</div><span class="rf">第5.2.1-5.2.2条 · 附录D</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业审批流程完整</div><div class="dt">应经作业负责人同意和作业审批人审批。涉及发包作业的，还应经发包单位作业审批人审批。</div><span class="rf">第5.2.1条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.3 安全交底 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.3</div>安全交底</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业负责人对全体人员进行安全交底</div><div class="dt">告知内容：作业内容、分工、危险因素、安全要求、应急处置措施。交底后双方签字确认，记录归档保存。</div><span class="rf">第5.3条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.4 封闭作业区域 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.4</div>封闭作业区域及安全警示</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">封闭作业区域</div><div class="dt">应封闭作业区域，防止无关人员进入危险区域。</div><span class="rf">第5.4条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">出入口周边醒目位置设置安全风险告知牌</div><div class="dt">多个有限空间集中布置场所，应在场所显著位置设置有限空间作业安全风险告知牌。</div><span class="rf">第4.2条 · 第5.4条 · 附录B</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.5 设备设施 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--warning-bg);color:var(--warning)">5.5</div>设备设施安全检查<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">安全防护和应急救援设备设施齐备性检查</div><div class="dt">检查项目：气体检测报警仪、通风设备、呼吸防护用品、安全带、安全绳、安全帽、通讯设备、照明灯具、应急救援三脚架及绞盘等。</div><span class="rf">第5.5条 · 第4.5条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">设备设施安全性和完好性检查</div><div class="dt">发现问题应立即补充、修复或更换，严禁使用不合格设备。</div><span class="rf">第5.5条</span></div></div>
+      <div class="tip"><strong><i class="fas fa-lightbulb"></i> 要点：</strong>存在爆炸危险的场所，设备应符合 GB/T 3836.1 防爆规定。</div>
+    </div></div>
+  </div>
+
+  <!-- 5.6 隔离、清除与置换 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--warning-bg);color:var(--warning)">5.6</div>隔离、清除与置换<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">安全隔离措施已落实</div><div class="dt">应采取隔断、封堵、关闭、移除等安全隔离措施，并上锁挂牌或设专人看管。</div><span class="rf">第5.6.1条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">有害物料已清空、清洗或置换</div><div class="dt">有限空间内盛装或残留的物料可能对作业存在危害时，应采取清空、清洗或置换等措施。</div><span class="rf">第5.6.2条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.7 自然通风 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.7</div>开启出入口自然通风</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">在有限空间外上风侧开启出入口</div><div class="dt">开启出入口及其他与外界大气环境相连通的设施，进行自然通风。</div><span class="rf">第5.7.1条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">存在爆炸危险的采取防爆措施</div><span class="rf">第5.7.2条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.8 初始气体检测 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--danger-bg);color:var(--danger)">5.8</div>初始气体检测<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">核心</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">对有限空间、连通管道及周边环境进行调查</div><div class="dt">确定可能释放有毒有害、易燃易爆物质的区域，明确检测点设置要求。</div><span class="rf">第5.8.1条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">至少检测氧气、可燃气、硫化氢和一氧化碳</div><div class="dt">应根据有限空间内可能存在的危害气体进行针对性检测。不具备检测能力的应委托有资质的单位检测。</div><span class="rf">第5.8.2-5.8.3条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">使用泵吸式气体检测报警仪在空间外上风侧检测</div><div class="dt">检测人员应在有限空间外上风侧进行检测。气体检测报警仪应符合 GB 12358，每年至少检定或校准1次。</div><span class="rf">第5.8.4-5.8.5条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">检测点设置符合要求</div><div class="dt"><strong>竖直方向：</strong>不少于3个点，上下点距顶/底均不超过1m，中间点间距不超过8m。不足2m设2个点。<br><strong>水平方向：</strong>不少于2个点，近端距入口≥0.5m，远端距入口≥2m。</div><span class="rf">第5.8.6条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">检测记录完整并签字归档</div><div class="dt">内容应包括：检测位置、检测时间、气体种类和浓度等信息。</div><span class="rf">第5.8.7条 · 附录E</span></div></div>
+      <div class="tip"><strong><i class="fas fa-triangle-exclamation"></i> 积水积泥：</strong>有限空间内仍存在未清除的积水、积泥或物料残渣时，应在有限空间外采取安全工具搅动等措施使危害气体充分释放后再检测。</div>
+    </div></div>
+  </div>
+
+  <!-- 5.9 作业环境判定 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--danger-bg);color:var(--danger)">5.9</div>作业环境判定<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">核心</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="tip tip-s"><strong><i class="fas fa-circle-check"></i> 安全作业条件（必须同时满足）：</strong></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">氧含量：19.5% VOL ~ 23.5% VOL</div><div class="dt">缺氧报警值：19.5%；富氧报警值：23.5%</div><span class="rf">第5.9.1(a)条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">可燃性气体浓度 ≤ 10% LEL</div><span class="rf">第5.9.1(b)条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">有毒有害气体浓度符合 GBZ 2.1 规定</div><div class="dt">不大于最高容许浓度或短时间接触容许浓度。常见气体报警值见附录C。</div><span class="rf">第5.9.1(c)条 · 附录C</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">检测结果不符合条件的已进行机械通风</div><div class="dt">初始检测不合格的，不应实施作业，应进行机械通风。通风后应重新检测和判定。</div><span class="rf">第5.9.2条 · 第5.10-5.11条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.10 机械通风 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">5.10</div>机械通风</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">向有限空间内输送清洁空气</div><div class="dt"><strong>不应使用纯氧或富氧空气进行通风</strong>，防止引发火灾或爆炸。</div><span class="rf">第5.10.1条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">通风方式正确</div><div class="dt"><strong>仅1个出入口：</strong>风管置于底部通风且不触及底部。<strong>2个及以上：</strong>临近作业人处送风，远离处排风。</div><span class="rf">第5.10.2条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 5.11-12 再次检测与防护 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--warning-bg);color:var(--warning)">5.11-12</div>再次检测与个体防护<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">机械通风后再次气体检测结果合格</div><span class="rf">第5.11.1-5.11.2条</span></div></div>
+      <div class="ci" data-c="pre"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业人正确佩戴个体防护装备</div><div class="dt"><strong>环境稳定时：</strong>携带逃生呼吸器。<br><strong>可能缺氧或毒气升高时：</strong>穿戴全身式安全带、系安全绳，佩戴供气式/自给式呼吸器之一。<br><strong>所有情况均须佩戴安全帽。</strong></div><span class="rf">第5.12.1-5.12.4条</span></div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== PANEL: DURING-CHECK ===== -->
+<div class="pnl" id="p-dur">
+  <div class="st"><div class="iw" style="background:var(--warning)"><i class="fas fa-hard-hat"></i></div>作业中安全检查</div>
+  <p class="sd">依据标准第6章，监护人必须全程持续监护。</p>
+  <div class="prog" style="margin:0 0 12px 0">
+    <div class="prog-lbl"><span>作业中进度</span><span id="durPct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="durBar"></div></div>
+  </div>
+
+  <!-- 6.1 进入确认 -->
+  <div class="cd op" data-g="dur">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--warning-bg);color:var(--warning)">6.1</div>进入确认<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业负责人确认后作业人方可进入</div><div class="dt">确认作业环境、安全防护措施、应急救援措施以及作业设备工具符合安全要求，签字同意后方可进入。进入确认记录应归档。</div><span class="rf">第6.1条 · 附录F</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 6.2 作业安全 -->
+  <div class="cd" data-g="dur">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--warning-bg);color:var(--warning)">6.2</div>作业安全<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业人正确使用安全防护设备设施</div><span class="rf">第6.2.1条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">对作业人活动区域进行实时气体监测，每15min记录一次</div><span class="rf">第6.2.3条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">持续通风（必要时持续机械通风）</div><div class="dt">初始检测不合格、可能缺氧、毒气可能升高、或实施清淤涂装焊接等作业时应持续机械通风。</div><span class="rf">第6.2.4条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">粉尘爆炸危险场所作业符合 GB 15577</div><span class="rf">第6.2.2条</span></div></div>
+    </div></div>
+  </div>
+
+  <!-- 6.2.5 立即撤离 -->
+  <div class="cd" data-g="dur">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--danger-bg);color:var(--danger)">6.2.5</div>立即撤离条件<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">关键</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="tip tip-d"><strong><i class="fas fa-skull-crossbones"></i> 出现以下任一情况，作业人应立即中断作业、撤离有限空间：</strong></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">a) 作业人出现身体不适</div><span class="rf">第6.2.5条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">b) 气体检测报警仪报警</div><span class="rf">第6.2.5条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">c) 安全防护设备设施失效</div><span class="rf">第6.2.5条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">d) 监护人或作业负责人下达撤离命令</div><span class="rf">第6.2.5条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">e) 其他可能危及作业人生命安全的情况</div><span class="rf">第6.2.5条</span></div></div>
+      <div class="tip"><strong><i class="fas fa-info-circle"></i> 中断处理：</strong>中断期间设置警示标志并采取防止误入的临时封闭措施。再次进入前须重新进行气体检测和环境判定。</div>
+    </div></div>
+  </div>
+
+  <!-- 6.3 安全监护 -->
+  <div class="cd" data-g="dur">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--success-bg);color:var(--success)">6.3</div>安全监护<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">监护人佩戴明显标识，全程持续监护</div><div class="dt">应在有限空间外全程持续监护，不应离开作业现场或进入有限空间参与作业。</div><span class="rf">第6.3.1条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">监护人密切关注作业过程和气体检测数据</div><span class="rf">第6.3.2条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">发现异常立即发出撤离警报并协助撤离</div><span class="rf">第6.3.3条</span></div></div>
+      <div class="ci" data-c="dur"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">防止未经许可的人员进入作业区域</div><span class="rf">第6.3.4条</span></div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== PANEL: POST-CHECK ===== -->
+<div class="pnl" id="p-post">
+  <div class="st"><div class="iw" style="background:var(--success)"><i class="fas fa-check-double"></i></div>作业后安全检查</div>
+  <p class="sd">依据标准第7章，作业完成后进行验收确认并清理撤离。</p>
+  <div class="prog" style="margin:0 0 12px 0">
+    <div class="prog-lbl"><span>作业后进度</span><span id="postPct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="postBar"></div></div>
+  </div>
+
+  <div class="cd op" data-g="post">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--success-bg);color:var(--success)">7.1</div>作业验收<span class="cd-b" style="background:var(--danger-bg);color:var(--danger)">必检</span></div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业人已全部安全出离有限空间</div><span class="rf">第7.1.1(a)条</span></div></div>
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业设备和工具已全部带离有限空间</div><span class="rf">第7.1.1(b)条</span></div></div>
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">有限空间出入口已关闭</div><span class="rf">第7.1.1(c)条</span></div></div>
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">作业前采取的隔离措施已解除</div><div class="dt">上锁挂牌等隔离措施应确认全部解除。</div><span class="rf">第7.1.1(d)条</span></div></div>
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">完工验收记录经作业负责人签字确认并归档</div><span class="rf">第7.1.2条 · 附录G</span></div></div>
+    </div></div>
+  </div>
+
+  <div class="cd" data-g="post">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--success-bg);color:var(--success)">7.2</div>撤离现场</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="ci" data-c="post"><div class="ci-c" onclick="ck(this)"><i class="fas fa-check"></i></div><div class="ci-x"><div class="ti">清理现场，解除作业区域封闭措施后撤离</div><span class="rf">第7.2条</span></div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== PANEL: MGMT ===== -->
+<div class="pnl" id="p-mgt">
+  <div class="st"><div class="iw" style="background:var(--info)"><i class="fas fa-folder-open"></i></div>安全管理体系</div>
+  <p class="sd">依据标准第4章，建立完整的有限空间安全管理制度、台账和培训体系。</p>
+
+  <!-- 4.1 台账 -->
+  <div class="cd op" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">4.1</div>管理台账</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px">应对本单位管理区域内的有限空间进行辨识，建立管理台账并及时更新。台账应包括有限空间名称、位置和主要危险因素等。</p>
+      <div class="tw">
+        <table class="tb"><thead><tr><th>序号</th><th>名称</th><th>位置</th><th>危险因素</th><th>操作</th></tr></thead>
+        <tbody id="ledgerBody">
+          <tr><td>1</td><td><input class="fi" style="min-width:80px" placeholder="如：污水池"></td><td><input class="fi" style="min-width:80px" placeholder="位置"></td><td><input class="fi" style="min-width:100px" placeholder="危险因素"></td><td><button style="padding:4px 8px;font-size:11px;background:var(--primary);color:#fff;border:none;border-radius:4px;cursor:pointer" onclick="addRow()"><i class="fas fa-plus"></i></button></td></tr>
+        </tbody></table>
+      </div>
+      <span class="rf">第4.1.1-4.1.2条 · 附录A</span>
+    </div></div>
+  </div>
+
+  <!-- 4.3 制度 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">4.3</div>安全管理制度</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:8px"><strong>作业单位安全管理制度</strong>应明确：</p>
+      <div style="font-size:12px;color:var(--text2);line-height:2">
+        &#8226; 审批人、负责人、监护人和作业人的职责<br>
+        &#8226; 安全培训<br>
+        &#8226; 作业审批<br>
+        &#8226; 安全防护和应急救援设备设施管理<br>
+        &#8226; 操作规程内容
+      </div>
+      <span class="rf">第4.3.1-4.3.2条</span>
+    </div></div>
+  </div>
+
+  <!-- 4.4 培训 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--primary-bg);color:var(--primary)">4.4</div>安全培训</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="tip"><strong>培训频次：</strong>至少每年组织1次，考核合格后方可从事相关工作。</div>
+      <div style="font-size:12px;color:var(--text2);line-height:2;margin-top:8px">
+        <strong>培训内容：</strong><br>
+        a) 有限空间作业安全相关法律法规和标准<br>
+        b) 有限空间作业事故案例<br>
+        c) 危险因素和防护措施<br>
+        d) 安全管理要求<br>
+        e) 安全操作流程<br>
+        f) 安全防护和应急救援设备设施的正确使用<br>
+        g) 紧急情况下的应急处置措施
+      </div>
+      <div class="tip" style="margin-top:8px"><strong>记录要求：</strong>应如实记录培训时间、内容、师资、参加人员、考核结果等情况。材料归档保存。</div>
+      <span class="rf">第4.4.3-4.4.5条</span>
+    </div></div>
+  </div>
+
+  <!-- 4.6 应急 -->
+  <div class="cd" data-g="pre">
+    <div class="cd-h" onclick="tg(this)">
+      <div class="cd-t"><div class="cd-n" style="background:var(--danger-bg);color:var(--danger)">4.6</div>应急预案和演练</div>
+      <i class="fas fa-chevron-down cd-ch"></i>
+    </div>
+    <div class="cd-bd"><div class="cd-ct">
+      <div class="tip tip-d"><strong>演练频次：</strong>专项应急预案每年至少演练1次；现场处置方案每半年至少演练1次。</div>
+      <span class="rf">第4.6.1-4.6.2条</span>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== PANEL: FORMS ===== -->
+<div class="pnl" id="p-frm">
+  <div class="st"><div class="iw" style="background:var(--primary)"><i class="fas fa-file-lines"></i></div>审批与记录表单</div>
+  <p class="sd">基于附录D/E/F/G的表单模板，可直接填写、打印。</p>
+
+  <div class="stb">
+    <div class="stb-t on" onclick="swForm(this,'f1')">审批表</div>
+    <div class="stb-t" onclick="swForm(this,'f2')">气体检测记录</div>
+    <div class="stb-t" onclick="swForm(this,'f3')">进入确认表</div>
+    <div class="stb-t" onclick="swForm(this,'f4')">完工验收表</div>
+  </div>
+
+  <!-- 审批表 -->
+  <div id="f1">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;text-align:center">有限空间作业审批表（附录D）</h3>
+      <div class="fr">
+        <div class="fg"><div class="fl">有限空间名称</div><input class="fi" placeholder="填写名称"></div>
+        <div class="fg"><div class="fl">编号</div><input class="fi" placeholder="审批编号"></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><div class="fl">作业内容</div><input class="fi" placeholder="描述作业内容"></div>
+        <div class="fg"><div class="fl">作业单位</div><input class="fi" placeholder="单位名称"></div>
+      </div>
+      <div class="fg"><div class="fl">计划实施作业时间</div><input class="fi" type="datetime-local"></div>
+      <div class="fg"><div class="fl">可能存在的危险因素</div><textarea class="ft" rows="2" placeholder="描述危险因素"></textarea></div>
+      <div class="fg"><div class="fl">主要安全防护措施</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+          <label style="font-size:12px;display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" style="margin-top:2px"> 1. 已进行风险评估，制定了消除、控制危险的措施</label>
+          <label style="font-size:12px;display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" style="margin-top:2px"> 2. 参加作业的全体人员已经过安全培训，考核合格</label>
+          <label style="font-size:12px;display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" style="margin-top:2px"> 3. 已配备满足要求的安全防护和应急救援设备设施</label>
+          <label style="font-size:12px;display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" style="margin-top:2px"> 4. 已制定事故应急处置措施</label>
+        </div>
+      </div>
+      <div class="sr">
+        <div class="sb"><div class="sl">作业负责人意见：□同意 □不同意</div><div class="sll"></div><div class="ss">签字：____ 日期：____</div></div>
+        <div class="sb"><div class="sl">审批人：□批准 □不批准</div><div class="sll"></div><div class="ss">签字：____ 日期：____</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 气体检测记录 -->
+  <div id="f2" style="display:none">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;text-align:center">气体检测记录表（附录E）</h3>
+      <div class="tw">
+        <table class="tb">
+          <thead><tr><th>位置</th><th>时间</th><th>O₂(%VOL)</th><th>可燃气(%LEL)</th><th>H₂S(ppm)</th><th>CO(ppm)</th><th>判定</th></tr></thead>
+          <tbody>
+            <tr><td colspan="7" style="text-align:center;font-weight:600;background:#F5F5F5">初始气体检测</td></tr>
+            <tr><td><input class="fi" style="width:60px" placeholder="位置"></td><td><input class="fi" type="datetime-local" style="width:120px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td>☐合格 ☐不合格</td></tr>
+            <tr><td colspan="7" style="text-align:center;font-weight:600;background:#F5F5F5">再次气体检测（通风后）</td></tr>
+            <tr><td><input class="fi" style="width:60px"></td><td><input class="fi" type="datetime-local" style="width:120px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td>☐合格 ☐不合格</td></tr>
+            <tr><td colspan="7" style="text-align:center;font-weight:600;background:#F5F5F5">作业中检测（每15min）</td></tr>
+            <tr><td><input class="fi" style="width:60px"></td><td><input class="fi" type="datetime-local" style="width:120px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td><input class="fi" style="width:50px"></td><td>☐合格 ☐不合格</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sr"><div class="sb"><div class="sl">检测人员（签字）：</div><div class="sll"></div></div></div>
+    </div>
+  </div>
+
+  <!-- 进入确认表 -->
+  <div id="f3" style="display:none">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;text-align:center">有限空间作业进入确认表（附录F）</h3>
+      <div class="tw">
+        <table class="tb">
+          <thead><tr><th>序号</th><th>安全防护措施</th><th>确认</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td style="font-size:11px">作业负责人对全体人员进行了安全交底</td><td>☐是 ☐否</td></tr>
+            <tr><td>2</td><td style="font-size:11px">现场已封闭，设置了安全风险告知牌</td><td>☐是 ☐否</td></tr>
+            <tr><td>3</td><td style="font-size:11px">已配备安全防护和应急救援设备设施，数量种类符合要求</td><td>☐是 ☐否</td></tr>
+            <tr><td>4</td><td style="font-size:11px">已采取安全隔离措施并上锁挂牌或设专人看管</td><td>☐是 ☐否 ☐不涉及</td></tr>
+            <tr><td>5</td><td style="font-size:11px">有害物料已清空、清洗或置换</td><td>☐是 ☐否 ☐不涉及</td></tr>
+            <tr><td>6</td><td style="font-size:11px">出入口已开启进行自然通风</td><td>☐是 ☐否</td></tr>
+            <tr><td>7</td><td style="font-size:11px">严格执行先通风再检测后作业，检测结果符合安全要求</td><td>☐是 ☐否</td></tr>
+            <tr><td>8</td><td style="font-size:11px">作业人已佩戴符合要求的个体防护装备</td><td>☐是 ☐否</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sr"><div class="sb"><div class="sl">作业负责人确认：□同意进入 □不同意</div><div class="sll"></div><div class="ss">签字：____ 日期：____</div></div></div>
+    </div>
+  </div>
+
+  <!-- 完工验收表 -->
+  <div id="f4" style="display:none">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;text-align:center">有限空间作业完工验收表（附录G）</h3>
+      <div class="tw">
+        <table class="tb">
+          <thead><tr><th>序号</th><th>验收事项</th><th>确认</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>作业人已全部安全出离有限空间</td><td>□是 □否</td></tr>
+            <tr><td>2</td><td>作业设备和工具已全部带离有限空间</td><td>□是 □否</td></tr>
+            <tr><td>3</td><td>有限空间出入口已关闭</td><td>□是 □否</td></tr>
+            <tr><td>4</td><td>隔离措施已解除</td><td>□是 □否 ☐不涉及</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sr"><div class="sb"><div class="sl">作业负责人验收意见：□通过 □不通过</div><div class="sll"></div><div class="ss">签字：____ 日期：____</div></div></div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px">
+    <button class="btn btn-p" onclick="window.print()"><i class="fas fa-print"></i> 打印当前表单</button>
+  </div>
+</div>
+
+<!-- ===== PANEL: GAS ===== -->
+<div class="pnl" id="p-gas">
+  <div class="st"><div class="iw" style="background:var(--warning)"><i class="fas fa-wind"></i></div>气体检测参数速查</div>
+  <p class="sd">依据第4.5.2(c)条及附录C，快速查阅各气体安全阈值和报警值。</p>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:12px"><i class="fas fa-shield-halved" style="color:var(--success)"></i> 安全作业阈值（必须全部满足）</div>
+    <div class="gg">
+      <div class="gc"><div class="gi" style="background:var(--success-bg);color:var(--success)"><i class="fas fa-lungs"></i></div><div class="gn">氧气 (O₂)</div><div class="gv" style="color:var(--success)">19.5~23.5</div><div class="gu">%VOL</div><div class="gr" style="background:var(--success-bg);color:var(--success)">&lt;19.5 缺氧 | &gt;23.5 富氧</div></div>
+      <div class="gc"><div class="gi" style="background:var(--warning-bg);color:var(--warning)"><i class="fas fa-fire"></i></div><div class="gn">可燃性气体</div><div class="gv" style="color:var(--success)">≤10</div><div class="gu">%LEL</div><div class="gr" style="background:var(--warning-bg);color:var(--warning)">报警值=爆炸下限×10%</div></div>
+    </div>
+  </div>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px"><i class="fas fa-table-list" style="color:var(--primary)"></i> 有毒有害气体报警值（附录C）</div>
+    <div class="tw">
+      <table class="tb">
+        <thead><tr><th>气体名称</th><th>mg/m³</th><th>ppm</th><th>危险等级</th></tr></thead>
+        <tbody>
+          <tr><td>氰化氢</td><td>1</td><td>0.8</td><td style="color:var(--danger);font-weight:700">极高毒</td></tr>
+          <tr><td>氯</td><td>1</td><td>0.3</td><td style="color:var(--danger);font-weight:700">极高毒</td></tr>
+          <tr><td>甲醛</td><td>0.5</td><td>0.4</td><td style="color:var(--danger);font-weight:700">极高毒</td></tr>
+          <tr><td>磷化氢</td><td>0.3</td><td>0.2</td><td style="color:var(--danger);font-weight:700">极高毒</td></tr>
+          <tr><td>氯化氢</td><td>7.5</td><td>4.9</td><td style="color:var(--warning);font-weight:700">高毒</td></tr>
+          <tr><td>硫化氢</td><td>10</td><td>7</td><td style="color:var(--warning);font-weight:700">高毒</td></tr>
+          <tr><td>苯</td><td>6</td><td>1.8</td><td style="color:var(--warning);font-weight:700">高毒</td></tr>
+          <tr><td>一氧化碳</td><td>30</td><td>25</td><td style="color:#F57C00;font-weight:700">中毒</td></tr>
+          <tr><td>氨</td><td>30</td><td>42</td><td style="color:#F57C00;font-weight:700">中毒</td></tr>
+          <tr><td>一氧化氮</td><td>10</td><td>8</td><td style="color:#F57C00;font-weight:700">中毒</td></tr>
+          <tr><td>二氧化氮</td><td>10</td><td>5.2</td><td style="color:#F57C00;font-weight:700">中毒</td></tr>
+          <tr><td>二氧化硫</td><td>10</td><td>3.7</td><td style="color:#F57C00;font-weight:700">中毒</td></tr>
+          <tr><td>甲苯</td><td>100</td><td>26</td><td style="color:var(--text2)">中低毒</td></tr>
+          <tr><td>二甲苯</td><td>100</td><td>22</td><td style="color:var(--text2)">中低毒</td></tr>
+          <tr><td>二氧化碳</td><td>18000</td><td>9830</td><td style="color:var(--info)">窒息性</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:10px;color:var(--text3);margin-top:6px">注：换算结果为20°C、101.325kPa时的值。完整限值参照GBZ 2.1。</p>
+  </div>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px"><i class="fas fa-location-dot" style="color:var(--info)"></i> 检测点设置（第5.8.6条）</div>
+    <div style="font-size:12px;color:var(--text2);line-height:2">
+      <div style="background:#F5F5F5;padding:10px;border-radius:var(--rs);margin-bottom:6px">
+        <strong style="color:var(--info)">竖直方向：</strong>不少于3个点，上下点距顶/底均不超过1m，中间点间距不超过8m。不足2m设2个点。
+      </div>
+      <div style="background:#F5F5F5;padding:10px;border-radius:var(--rs)">
+        <strong style="color:var(--primary)">水平方向：</strong>不少于2个点，近端距入口≥0.5m，远端距入口≥2m。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: PPE ===== -->
+<div class="pnl" id="p-ppe">
+  <div class="st"><div class="iw" style="background:var(--primary)"><i class="fas fa-vest"></i></div>个体防护装备配备</div>
+  <p class="sd">依据第4.5.2(e)条及第5.12条，作业人应正确佩戴个体防护装备。</p>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px"><i class="fas fa-list-check" style="color:var(--success)"></i> 装备清单与标准对照</div>
+    <div class="pg2">
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>供气式长管呼吸器</strong> — GB 6220<br><span style="color:var(--text3);font-size:10px">可能缺氧/毒气升高时佩戴（三选一）</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>自给开路式压缩空气呼吸器</strong> — GB 16556<br><span style="color:var(--text3);font-size:10px">可能缺氧/毒气升高时佩戴（三选一）</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>正压式自给闭路压缩氧气呼吸器</strong> — GB 23394<br><span style="color:var(--text3);font-size:10px">可能缺氧/毒气升高时佩戴（三选一）</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>自给开路式压缩空气逃生呼吸器</strong> — GB 38451<br><span style="color:var(--text3);font-size:10px">环境稳定时携带（与闭路式二选一）</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>自给闭路式氧气逃生呼吸器</strong> — GB/T 38228<br><span style="color:var(--text3);font-size:10px">环境稳定时携带（与开路式二选一）</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>全身式安全带</strong> — GB 6095<br><span style="color:var(--text3);font-size:10px">可能缺氧/毒气升高时穿戴</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong>安全绳</strong> — GB 24543<br><span style="color:var(--text3);font-size:10px">与全身式安全带配合使用</span></div></div>
+      <div class="pi"><i class="fas fa-check-circle"></i><div><strong style="color:var(--danger)">安全帽</strong> — GB 2811<br><span style="color:var(--danger);font-size:10px;font-weight:700">所有情况均须佩戴</span></div></div>
+    </div>
+  </div>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px"><i class="fas fa-lightbulb" style="color:var(--warning)"></i> 照明灯具安全电压</div>
+    <div class="vc">
+      <div class="vc-i"><div class="vc-v" style="color:var(--success)">36V</div><div class="vc-l">一般有限空间</div></div>
+      <div class="vc-i"><div class="vc-v" style="color:var(--warning)">24V</div><div class="vc-l">金属结构</div></div>
+      <div class="vc-i"><div class="vc-v" style="color:var(--danger)">12V</div><div class="vc-l">潮湿环境</div></div>
+    </div>
+    <span class="rf">第4.5.2(g)条</span>
+  </div>
+
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px"><i class="fas fa-user-check" style="color:var(--info)"></i> 不同场景防护方案</div>
+    <div class="tip tip-s"><strong>场景一：气体合格且浓度稳定</strong><br>携带逃生呼吸器。佩戴安全帽。</div>
+    <div class="tip tip-w" style="margin-top:6px"><strong>场景二：可能缺氧或毒气可能突然升高</strong><br>穿戴全身式安全带、系安全绳，佩戴呼吸防护用品之一：①供气式长管 ②自给开路式 ③正压式自给闭路<br>佩戴安全帽。</div>
+    <span class="rf">第5.12.1-5.12.4条</span>
+  </div>
+</div>
+
+<!-- ===== PANEL: EMERGENCY ===== -->
+<div class="pnl" id="p-emg">
+  <div class="st"><div class="iw" style="background:var(--danger)"><i class="fas fa-truck-medical"></i></div>应急处置</div>
+  <p class="sd">发生紧急情况时必须立即启动应急预案，<strong style="color:var(--danger)">严禁盲目施救</strong>。</p>
+
+  <div style="background:var(--danger-bg);border:2px solid var(--danger);border-radius:var(--r);padding:20px;margin-bottom:16px;text-align:center">
+    <div style="font-size:32px;color:var(--danger);margin-bottom:6px"><i class="fas fa-ban"></i></div>
+    <div style="font-size:18px;font-weight:900;color:var(--danger)">严禁盲目施救</div>
+    <div style="font-size:12px;color:var(--text2);margin-top:4px">应急救援人员应在做好危害控制和自身防护的前提下开展救援</div>
+  </div>
+
+  <div class="eg">
+    <div class="ec"><div class="et"><i class="fas fa-person-running"></i>立即撤离</div><p>出现以下任一情况应立即中断作业、撤离有限空间：①身体不适 ②气体报警 ③设备失效 ④接到撤离命令 ⑤其他危及生命的情况</p><span class="rf">第6.2.5条</span></div>
+    <div class="ec"><div class="et"><i class="fas fa-bell"></i>中断期间措施</div><p>①出入口设置警示标志 ②采取防止误入的临时封闭措施 ③再次进入前重新进行气体检测和环境判定</p><span class="rf">第6.2.6-6.2.7条</span></div>
+    <div class="ec"><div class="et"><i class="fas fa-people-group"></i>事故应急处置</div><p>①立即启动应急预案 ②根据需要请求邻近救援队伍 ③做好危害控制和自身防护后开展救援 ④<strong style="color:var(--danger)">不应盲目施救</strong></p><span class="rf">第6.2.8条</span></div>
+    <div class="ec"><div class="et"><i class="fas fa-clipboard-list"></i>预案与演练</div><p>①制定专项应急预案或现场处置方案（符合 GB/T 29639）②专项预案每年至少演练1次 ③现场处置方案每半年至少演练1次</p><span class="rf">第4.6.1-4.6.2条</span></div>
+    <div class="ec"><div class="et"><i class="fas fa-truck-medical"></i>救援设备要求</div><p>①符合标准的呼吸防护装备 ②全身式安全带和安全绳 ③应急救援三脚架及绞盘 ④通讯设备 ⑤气体检测报警仪 ⑥医疗急救装备</p><span class="rf">第4.5条</span></div>
+    <div class="ec"><div class="et"><i class="fas fa-phone"></i>外部协调</div><p>①请求邻近应急救援队伍参加 ②发包单位统筹协调 ③确保通讯畅通，及时拨打120/119 ④事故报告按规定执行</p><span class="rf">第6.2.8条</span></div>
+  </div>
+</div>
+
+<!-- Scroll to top -->
+<button class="stb2" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-arrow-up"></i></button>
+
+<script>
+// ===== NAV =====
+function sw(id){
+  document.querySelectorAll('.nav-t').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.pnl').forEach(p=>p.classList.remove('on'));
+  const tabs=document.querySelectorAll('.nav-t');
+  const map={ov:0,pre:1,dur:2,post:3,mgt:4,frm:5,gas:6,ppe:7,emg:8};
+  if(map[id]!==undefined) tabs[map[id]].classList.add('on');
+  document.getElementById('p-'+id)?.classList.add('on');
+  upd();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ===== FORM TABS =====
+function swForm(el,id){
+  document.querySelectorAll('.stb-t').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  ['f1','f2','f3','f4'].forEach(f=>{document.getElementById(f).style.display='none'});
+  document.getElementById(id).style.display='block';
+}
+
+// ===== CARD TOGGLE =====
+function tg(el){el.closest('.cd').classList.toggle('op')}
+
+// ===== CHECKBOX =====
+function ck(el){el.classList.toggle('ck');upd()}
+
+// ===== PROGRESS =====
+function upd(){
+  const gs=['pre','dur','post'];
+  let td=0,ta=0;
+  gs.forEach(g=>{
+    const all=document.querySelectorAll('[data-c="'+g+'"] .ci-c');
+    const dn=document.querySelectorAll('[data-c="'+g+'"] .ci-c.ck');
+    const t=all.length,d=dn.length;
+    td+=d;ta+=t;
+    const barEl=document.getElementById(g+'Bar');
+    const pctEl=document.getElementById(g+'Pct');
+    if(barEl) barEl.style.width=(t>0?(d/t*100):0)+'%';
+    if(pctEl) pctEl.textContent=Math.round(t>0?(d/t*100):0)+'%';
+  });
+  document.getElementById('sD').textContent=td;
+  document.getElementById('sP').textContent=ta-td;
+  document.getElementById('sT').textContent=ta;
+  document.getElementById('pFill').style.width=(ta>0?(td/ta*100):0)+'%';
+  document.getElementById('pPct').textContent=Math.round(ta>0?(td/ta*100):0)+'%';
+}
+
+// ===== LEDGER =====
+function addRow(){
+  const tb=document.getElementById('ledgerBody');
+  const n=tb.rows.length+1;
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td>'+n+'</td><td><input class="fi" style="min-width:80px" placeholder="名称"></td><td><input class="fi" style="min-width:80px" placeholder="位置"></td><td><input class="fi" style="min-width:100px" placeholder="危险因素"></td><td><button style="padding:4px 8px;font-size:11px;background:var(--danger);color:#fff;border:none;border-radius:4px;cursor:pointer" onclick="this.closest(\'tr\').remove();renum()"><i class="fas fa-trash"></i></button></td>';
+  tb.appendChild(tr);
+}
+function renum(){
+  document.querySelectorAll('#ledgerBody tr').forEach((r,i)=>r.querySelector('td').textContent=i+1);
+}
+
+// ===== SCROLL TOP BTN =====
+window.addEventListener('scroll',()=>{
+  document.getElementById('scrollTop').classList.toggle('vis',window.scrollY>300);
+});
+
+// ===== INIT =====
+upd();
+</script>
+</body>
+</html>
